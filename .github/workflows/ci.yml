@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+
   pull_request:
     branches:
       - main
@@ -13,7 +14,9 @@ permissions:
   contents: read
 
 jobs:
+
   test:
+    name: Test and Security Checks
     runs-on: ubuntu-latest
 
     steps:
@@ -32,21 +35,31 @@ jobs:
           pip install pip-audit
 
       - name: Run automated tests
-        run: pytest -v
+        run: |
+          pytest -v
 
       - name: Dependency security scan
-        run: pip-audit -r requirements.txt
+        run: |
+          pip-audit -r requirements.txt
+
+      - name: Repository secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   deploy:
+    name: Deploy to Azure
     needs: test
+
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Deploy to Azure
+      - name: Deploy TeamPulse to Azure
         uses: azure/webapps-deploy@v3
         with:
           app-name: teampulse-lahari-20261219
