@@ -1,190 +1,169 @@
 
+import os
+import sys
+
+PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, PROJECT_DIR)
+
 import streamlit as st
 import pandas as pd
 import plotly.express as px
 
 from database import (
-    initialize_database,
-    seed_database,
     SessionLocal,
-    Organisation,
-    Team,
-    User,
     RawData,
-    ProcessedData
+    ProcessedData,
+    initialize_database,
+    seed_database
 )
 
-from services.data_collector import collect_all_data
-from services.access_control import get_scoped_query
+from data_collector import collect_all_data
+from access_control import get_scoped_query
 
 
-# Page configuration
 st.set_page_config(
     page_title="TeamPulse",
     page_icon="📊",
     layout="wide"
 )
 
-# Prepare database
 initialize_database()
 seed_database()
 
-
-# Load database records
 
 def load_data(role):
     db = SessionLocal()
 
     try:
-        # Get processed records allowed for this role
-        query = get_scoped_query(
+        processed = get_scoped_query(
             db, ProcessedData, role
-        )
-
-        records = query.order_by(
-            ProcessedData.created_at.desc()
         ).all()
 
-        # Get raw records allowed for this role
-        raw_query = get_scoped_query(
+        raw_count = get_scoped_query(
             db, RawData, role
-        )
+        ).count()
 
-        raw_count = raw_query.count()
+        records = []
 
-        data = [
-            {
-                "Provider": r.provider,
-                "Title": r.title,
-                "Value": r.value,
-                "Team ID": r.team_id,
-                "Date": r.created_at
-            }
-            for r in records
-        ]
+        for item in processed:
+            records.append({
+                "Provider": item.provider,
+                "Type": item.record_type,
+                "Title": item.title,
+                "Value": item.value,
+                "Created At": item.created_at
+            })
 
-        return pd.DataFrame(data), raw_count
+        return pd.DataFrame(records), raw_count
 
     finally:
         db.close()
 
 
-# Sidebar
-st.sidebar.title("TeamPulse")
+st.sidebar.title("📊 TeamPulse")
 st.sidebar.caption("Organisation Data Hub")
 
 role = st.sidebar.selectbox(
-    "Select demo role",
+    "Demo user role",
     ["Admin", "Manager", "Member"]
 )
 
-st.sidebar.info(
-    "Demo role selection only. "
-    "Production sign-in will use Microsoft Entra ID."
+st.sidebar.caption(
+    "Demonstration role selection; not production authentication."
 )
 
 if st.sidebar.button("Collect Latest Data"):
-    with st.spinner("Collecting information from APIs..."):
-        try:
-            result = collect_all_data()
 
-            for provider, status in result.items():
+    with st.spinner("Collecting information..."):
+        try:
+            results = collect_all_data()
+
+            for provider, status in results.items():
                 st.sidebar.write(f"{provider}: {status}")
 
-            st.rerun()
+            st.sidebar.success("Collection completed.")
 
         except Exception as error:
             st.sidebar.error(str(error))
 
-
-# Main dashboard
-st.title("📊 TeamPulse Dashboard")
-st.write("Your organisation's data in one place.")
-
-data, raw_count = load_data(role)
+    st.rerun()
 
 
-if data.empty:
-    st.warning(
-        "No processed data available. "
-        "Click 'Collect Latest Data' to fetch information."
-    )
+st.title("📊 TeamPulse")
+st.subheader("Organisation Data Hub")
 
-else:
+st.write(
+    "A central dashboard bringing together information "
+    "from GitHub, Hacker News and Open-Meteo."
+)
 
-    # Summary cards
+st.divider()
+
+try:
+    df, raw_count = load_data(role)
+
     col1, col2, col3 = st.columns(3)
 
-    col1.metric(
-        "Processed Records",
-        len(data)
+    col1.metric("Processed Records", len(df))
+    col2.metric("Raw Records", raw_count)
+
+    provider_count = (
+        df["Provider"].nunique() if not df.empty else 0
     )
 
-    col2.metric(
-        "Raw Records",
-        raw_count
-    )
-
-    col3.metric(
-        "Data Providers",
-        data["Provider"].nunique()
-    )
+    col3.metric("Data Providers", provider_count)
 
     st.divider()
 
-    # Provider chart
-    st.subheader("Data by Provider")
+    st.subheader("Data Provider Overview")
 
-    provider_counts = (
-        data["Provider"]
-        .value_counts()
-        .reset_index()
-    )
+    if not df.empty:
+        chart_data = (
+            df["Provider"]
+            .value_counts()
+            .rename_axis("Provider")
+            .reset_index(name="Records")
+        )
 
-    provider_counts.columns = ["Provider", "Records"]
+        fig = px.bar(
+            chart_data,
+            x="Provider",
+            y="Records",
+            text="Records",
+            title="Records collected from each provider"
+        )
 
-    fig = px.bar(
-        provider_counts,
-        x="Provider",
-        y="Records",
-        title="Records collected from each provider"
-    )
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
 
-    st.plotly_chart(fig, use_container_width=True)
+        st.subheader("Collected Information")
 
-    # Provider filter
-    st.subheader("Collected Information")
+        selected = st.selectbox(
+            "Filter provider",
+            ["All"] + sorted(df["Provider"].unique().tolist())
+        )
 
-    selected_provider = st.selectbox(
-        "Filter by provider",
-        ["All"] + sorted(data["Provider"].unique().tolist())
-    )
+        if selected != "All":
+            df = df[df["Provider"] == selected]
 
-    if selected_provider != "All":
-        filtered_data = data[
-            data["Provider"] == selected_provider
-        ]
+        st.dataframe(
+            df,
+            use_container_width=True,
+            hide_index=True
+        )
+
     else:
-        filtered_data = data
+        st.info(
+            "No records yet. Click Collect Latest Data "
+            "to retrieve information."
+        )
 
-    st.dataframe(
-        filtered_data,
-        use_container_width=True,
-        hide_index=True
-    )
+except Exception as error:
+    st.error("Dashboard could not load.")
+    st.exception(error)
 
-    # Raw data information
-    st.divider()
 
-    st.subheader("Data Collection Summary")
-
-    st.write(
-        f"Currently displaying {len(data)} processed records "
-        f"and {raw_count} original API responses."
-    )
-
-    st.success("TeamPulse dashboard is running!")
-
-st.caption(
-    "TeamPulse | Demo Organisation Data Hub"
-)
+st.divider()
+st.caption("TeamPulse | Built with Python, Streamlit and Azure")
