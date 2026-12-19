@@ -43,3 +43,26 @@ Reason: This helps identify problems whenever changes are pushed to the reposito
 - The scheduler is currently a local scheduling script, not a cloud-based scheduled service.
 - SQLite and the current Azure F1 hosting plan are intended for demonstration, not verified production use at 3,000 concurrent users.
 - Production deployment would require stronger authentication, persistent managed database storage and load testing.
+
+10. Assumptions and Open Questions
+
+The following assumptions were made because the assignment did not specify exact business rules:
+
+- Three public providers were selected to demonstrate independent data integration.
+- The 3,000-user requirement is treated as a registered-user target, not a confirmed concurrent-user target.
+- Admin is intended to oversee the application, Manager to oversee a team, and Member to use regular team information.
+- The current role selector is a prototype mechanism, not integrated authentication.
+
+Questions for stakeholders:
+
+1. Should organisation access be restricted to a single organisation per user, or can users belong to multiple organisations?
+2. Should Managers be allowed to create, edit or only view team information?
+3. What are the expected peak concurrent users, data retention period and collection frequency?
+
+11. One-Developer Maintenance Trade-offs
+
+A lightweight Python application, Streamlit, SQLAlchemy and SQLite were selected to reduce operational complexity for one developer.
+
+GitHub Actions automates testing, security checks and deployment. More complex infrastructure was avoided in the prototype.
+
+The trade-off is that the current design needs stronger authentication, persistent managed database storage and scaling improvements before production use.

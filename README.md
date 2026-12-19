@@ -134,3 +134,58 @@ TeamPulse/
 │
 ├── services/
 │   ├── access
+
+19. Database Indexing Strategy
+
+The following indexes are recommended for improving query performance as the application grows:
+
+- `users.email`: unique index for user lookup.
+- `users.organisation_id`: organisation-based filtering.
+- `users.team_id`: team-based filtering.
+- `teams.organisation_id`: finding teams within an organisation.
+- `raw_data.organisation_id` and `raw_data.team_id`: scoped raw-data retrieval.
+- `processed_data.organisation_id`, `processed_data.team_id` and `processed_data.created_at`: scoped and time-based dashboard queries.
+
+Some uniqueness constraints are already enforced by the database. The remaining indexes are recommendations for a production deployment and should be added after measuring query performance.
+
+20. Usage and Scalability Assumptions
+
+The target audience is approximately 3,000 registered users across multiple organisations and teams.
+
+For planning purposes, this is treated as a registered-user population, not 3,000 simultaneous active sessions. Actual peak concurrency, API request frequency, data retention and record volume need confirmation from stakeholders.
+
+The current prototype has not been load-tested for this population. A production version would require a managed database, suitable hosting capacity, caching, monitoring and load testing.
+
+21. Monthly Cloud Cost Estimate
+
+The current demonstration uses an Azure App Service F1 free hosting plan and public API providers. The current prototype therefore has no separately priced managed database or paid API dependency configured.
+
+A reliable production monthly cost for 3,000 users cannot be stated without knowing peak concurrency, database storage, data retention, traffic and monitoring requirements.
+
+For a production estimate, the following components must be priced using the Azure Pricing Calculator:
+
+- Scaled Azure App Service hosting.
+- Managed relational database.
+- Storage and backup.
+- Monitoring and application logs.
+- Network and data transfer where chargeable.
+
+The current Azure budget alert provides spending notifications; it does not automatically stop resource consumption.
+
+22. Assessor Access Instructions
+
+The live demonstration currently uses a role selector rather than integrated identity authentication.
+
+Assessors can open the live application and select Admin, Manager or Member from the available demo role selector to inspect the corresponding demonstration view.
+
+These are demonstration views, not independently authenticated user accounts. Secure Google or Microsoft sign-in remains a future improvement.
+
+23. Known Limitations
+
+- Integrated Google/Microsoft authentication is not implemented.
+- Role selection is demonstration-only and is not secure authentication.
+- Team-level demo filtering is implemented, but full user-level isolation is not verified.
+- Cloud-based scheduled collection is not implemented.
+- SQLite persistence on the current Azure hosting configuration must be verified.
+- No load test has established support for 3,000 concurrent users.
+- Some recommended database indexes have not yet been implemented.

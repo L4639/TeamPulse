@@ -1,72 +1,56 @@
 # TeamPulse – Evaluation and Test Results
 
-## 1. Overview
+## 1. Automated Testing
 
-TeamPulse was evaluated using automated unit tests and database validation tests.
+The project currently has 11 automated tests. The latest local execution reported 11 passed.
 
-The test suite contains 11 automated tests, and all 11 passed in the latest local test run.
+Command:
+```bash
+pytest -v
+```
+
+Tests cover API handling, timeout handling, raw and processed data storage, demo role filtering and database validation.
 
 ## 2. Evaluation Cases
 
-| ID | Evaluation case | Expected result | Status |
+| ID | Evaluation case | Expected result | Actual result |
 |---|---|---|---|
-| E01 | Successful GitHub API response | Provider data is collected | Pass |
-| E02 | API request timeout | Error is handled without crashing the collection process | Pass |
-| E03 | Raw data storage | Original provider response is stored | Pass |
-| E04 | Processed data storage | Cleaned data is stored separately | Pass |
-| E05 | Admin access | Admin can view all available demo records | Pass |
-| E06 | Manager access | Manager sees records within the assigned team | Pass |
-| E07 | Member access | Member sees records within the assigned team | Pass |
+| E01 | Successful mocked GitHub response | Data is collected | Pass |
+| E02 | API timeout | Error is handled | Pass |
+| E03 | Raw response storage | Original response is stored | Pass |
+| E04 | Processed data storage | Cleaned record is stored separately | Pass |
+| E05 | Admin role | All available demo records are visible | Pass |
+| E06 | Manager role | Assigned team records are visible | Pass |
+| E07 | Member role | Assigned team records are visible | Pass |
 | E08 | Invalid role | No records are returned | Pass |
-| E09 | Duplicate organisation name | Database uniqueness constraint rejects duplicate | Pass |
-| E10 | Duplicate user email | Database uniqueness constraint rejects duplicate | Pass |
+| E09 | Duplicate organisation name | Database rejects duplicate | Pass |
+| E10 | Duplicate user email | Database rejects duplicate | Pass |
 
-## 3. Weak and Failure Scenarios
+## 3. Weak and Failure Cases
 
-The following cases demonstrate how the application handles problematic inputs or conditions:
+### E11 – External API unavailable
+**Expected:** The provider failure should be handled without crashing other collection operations.
 
-### Case 1: API Timeout
-**Input:** The external API does not respond within the configured timeout.
+**Actual:** Timeout handling is covered using a mocked test. Live provider outages have not been comprehensively tested.
 
-**Expected behaviour:** The request error is handled and the collection process can continue.
+**Limitation:** Provider availability and response formats can change.
 
-**Result:** Passed using a mocked timeout in the automated test.
+### E12 – Unauthenticated access
+**Expected:** Only authenticated users should access protected information.
 
-### Case 2: Invalid User Role
-**Input:** An unsupported role is supplied to the access-control function.
+**Actual:** Integrated sign-in is not implemented. The application uses a demonstration role selector.
 
-**Expected behaviour:** The function should not return accessible records.
+**Limitation:** This is not production-secure authentication.
 
-**Result:** Passed in the automated test.
+### E13 – High concurrent user load
+**Expected:** The application should remain responsive under the expected workload.
 
-### Case 3: Duplicate Database Entry
-**Input:** An organisation with an existing unique name or a user with an existing email is inserted.
+**Actual:** No load test for 3,000 concurrent users has been performed.
 
-**Expected behaviour:** The database should reject the duplicate entry.
+**Limitation:** The current SQLite and Azure F1 configuration is a prototype.
 
-**Result:** Passed in the database validation tests.
+## 4. Evaluation Summary
 
-## 4. Test Execution
+The 11 automated tests passed in the latest local run. The additional weak and failure scenarios document known limitations rather than claiming that unimplemented capabilities have passed testing.
 
-Command used:
-
-pytest -v
-
-
-Latest local test result:
-
-**11 passed**
-
-## 5. Limitations of Evaluation
-
-- Tests use mocked API responses for controlled scenarios.
-- Live provider availability can change.
-- No production-scale load test for 3,000 users has been performed.
-- The role tests validate demo access filtering, not real identity authentication.
-- Cloud deployment and persistent database behaviour should be monitored separately.
-
-## 6. Conclusion
-
-The automated tests validate important parts of TeamPulse, including data collection, error handling, raw and processed data storage, role-based demo filtering and database constraints.
-
-All 11 automated tests passed in the latest local execution. Further integration, security and load testing would be required before production use.
+Further live integration, security, persistence and load testing are required before production deployment.

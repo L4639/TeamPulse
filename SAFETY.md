@@ -43,3 +43,13 @@ Real deployment would require integrated sign-in and server-side authorization c
 
 8. Responsible Use
 TeamPulse is a demonstration data hub. It should not be used to store sensitive personal, financial or confidential organisational information in its current form.
+
+9. Input Validation and Access-Control Limitations
+
+External API responses are treated as untrusted data. HTTP request timeouts and error handling are used during collection.
+
+SQLAlchemy ORM is used for database operations rather than manually constructing SQL statements from external input.
+
+The current role selector does not establish a user's identity. It must not be treated as a security boundary. Production access requires authenticated identities, server-side permission checks and tests covering cross-organisation and cross-team access.
+
+No claim of complete production security or penetration testing is made.
