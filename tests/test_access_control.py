@@ -61,6 +61,13 @@ def db():
             role="Member",
             organisation_id=org.id,
             team_id=team1.id
+        ),
+        User(
+            name="Unknown",
+            email="unknown@test.com",
+            role="Unknown",
+            organisation_id=org.id,
+            team_id=team1.id
         )
     ]
 
@@ -92,27 +99,41 @@ def db():
     engine.dispose()
 
 
+def get_test_user(db, email):
+    return db.query(User).filter(
+        User.email == email
+    ).first()
+
+
 def test_admin_can_see_all_records(db):
-    query = get_scoped_query(db, ProcessedData, "Admin")
+    user = get_test_user(db, "admin@test.com")
+
+    query = get_scoped_query(db, ProcessedData, user)
 
     assert query.count() == 2
 
 
 def test_manager_can_see_only_own_team(db):
-    query = get_scoped_query(db, ProcessedData, "Manager")
+    user = get_test_user(db, "manager@test.com")
+
+    query = get_scoped_query(db, ProcessedData, user)
 
     assert query.count() == 1
     assert query.first().title == "AI Project"
 
 
 def test_member_can_see_only_own_team(db):
-    query = get_scoped_query(db, ProcessedData, "Member")
+    user = get_test_user(db, "member@test.com")
+
+    query = get_scoped_query(db, ProcessedData, user)
 
     assert query.count() == 1
     assert query.first().title == "AI Project"
 
 
 def test_invalid_role_sees_no_records(db):
-    query = get_scoped_query(db, ProcessedData, "Unknown")
+    user = get_test_user(db, "unknown@test.com")
+
+    query = get_scoped_query(db, ProcessedData, user)
 
     assert query.count() == 0
