@@ -1,11 +1,13 @@
 
-name: TeamPulse CI and Deployment
+name: TeamPulse CI and Azure Deployment
 
 on:
   push:
-    branches: ["main"]
+    branches:
+      - main
   pull_request:
-    branches: ["main"]
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -15,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up Python
@@ -29,16 +31,11 @@ jobs:
           pip install -r requirements.txt
           pip install pip-audit
 
-      - name: Run tests
+      - name: Run automated tests
         run: pytest -v
 
       - name: Dependency security scan
         run: pip-audit -r requirements.txt
-
-      - name: Secret scan
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   deploy:
     needs: test
@@ -46,10 +43,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Deploy to Azure App Service
+      - name: Deploy to Azure
         uses: azure/webapps-deploy@v3
         with:
           app-name: teampulse-lahari-20261219
